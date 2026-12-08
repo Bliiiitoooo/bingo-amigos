@@ -43,3 +43,30 @@ test('settle: cuatro jugadores cuadran con tres pagos', () => {
 test('settle: sin saldos no hay pagos', () => {
   assert.deepEqual(settle({ a: 0, b: 0 }), []);
 });
+
+import { transferKey } from '../../src/settlement.js';
+
+test('settle: mínimo exacto con los datos de la primera noche (12 pagos)', () => {
+  const bal = {
+    cristobal: 780, pablo: 290, vanesa: 290, natalia: 10, josefa: 10, alan: 10, juancarlos: 10,
+    david: -200, cristina: -200, carlos: -200, olga: -200, martina: -200, pol: -200, carla: -200,
+  };
+  const t = settle(bal);
+  assert.equal(t.length, 12);
+  const after = { ...bal };
+  for (const { from, to, cents } of t) { assert.ok(cents > 0); after[from] += cents; after[to] -= cents; }
+  assert.ok(Object.values(after).every((v) => v === 0));
+});
+
+test('settle: con más de 20 jugadores cuadra y es rápido', () => {
+  const bal = {};
+  for (let i = 0; i < 11; i++) { bal[`c${i}`] = 100; bal[`d${i}`] = -100; }
+  const t0 = Date.now();
+  const t = settle(bal);
+  assert.ok(Date.now() - t0 < 1000);
+  const after = { ...bal };
+  for (const { from, to, cents } of t) { after[from] += cents; after[to] -= cents; }
+  assert.ok(Object.values(after).every((v) => v === 0));
+});
+
+test('transferKey', () => assert.equal(transferKey({ from: 'a', to: 'b', cents: 250 }), 'a>b:250'));

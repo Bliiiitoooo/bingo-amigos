@@ -20,7 +20,7 @@ export function roundToCents(netById) {
   return Object.fromEntries(rows.map((x) => [x.key, x.floor]));
 }
 
-export function settle(centsById) {
+function settleGreedy(centsById) {
   const debtors = [];
   const creditors = [];
   for (const [id, c] of Object.entries(centsById)) {
@@ -40,6 +40,48 @@ export function settle(centsById) {
     c.amount -= cents;
     if (d.amount === 0) debtors.shift();
     if (c.amount === 0) creditors.shift();
+  }
+  return transfers;
+}
+
+export const transferKey = (t) => `${t.from}>${t.to}:${t.cents}`;
+
+const EXACT_LIMIT = 20;
+
+// Mínimo exacto de pagos: partir a los jugadores en el mayor número posible de
+// grupos que cuadran a cero; cada grupo de k personas se salda con k − 1 pagos.
+export function settle(centsById) {
+  const ids = Object.keys(centsById).filter((id) => centsById[id] !== 0);
+  if (ids.length > EXACT_LIMIT) return settleGreedy(centsById);
+  const n = ids.length;
+  const size = 1 << n;
+  const sum = new Int32Array(size);
+  const best = new Int8Array(size);
+  const prev = new Int8Array(size); // índice del jugador quitado en el mejor camino
+  for (let mask = 1; mask < size; mask++) {
+    const low = 31 - Math.clz32(mask & -mask);
+    sum[mask] = sum[mask & (mask - 1)] + centsById[ids[low]];
+    let bestVal = -1;
+    for (let i = 0; i < n; i++) {
+      if (!(mask & (1 << i))) continue;
+      const v = best[mask ^ (1 << i)];
+      if (v > bestVal) { bestVal = v; prev[mask] = i; }
+    }
+    best[mask] = bestVal + (sum[mask] === 0 ? 1 : 0);
+  }
+  // Recorre el mejor camino desde el total; cada tramo entre dos subconjuntos
+  // que suman cero es un grupo independiente.
+  const transfers = [];
+  let mask = size - 1;
+  let group = [];
+  while (mask) {
+    const i = prev[mask];
+    group.push(ids[i]);
+    mask ^= 1 << i;
+    if (sum[mask] === 0) {
+      transfers.push(...settleGreedy(Object.fromEntries(group.map((id) => [id, centsById[id]]))));
+      group = [];
+    }
   }
   return transfers;
 }
