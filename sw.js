@@ -22,6 +22,7 @@ const FILES = [
   'src/storage.js',
   'src/ui/backup.js',
   'src/ui/balance.js',
+  'src/ui/cards.js',
   'src/ui/dom.js',
   'src/ui/drum.js',
   'src/ui/history.js',
