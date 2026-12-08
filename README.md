@@ -5,11 +5,16 @@ de papel. Un solo dispositivo (móvil, tablet o tele) hace de bombo y apunta lo
 que pone y gana cada uno. Al finalizar la noche calcula los mínimos pagos para
 quedar en paz.
 
-- Partida normal: 30 % del bote a la línea y 70 % al bingo.
+- Partida normal: la línea se lleva el 26,67 % del bote redondeado a 0,50 € y
+  el bingo el resto (con 7,50 € de bote: 2,00 € y 5,50 €). El porcentaje se
+  puede cambiar al preparar la partida.
 - Partida supertop: precio del cartón × multiplicador (2 por defecto), sin línea
   y todo el bote al bingo.
 - Empates: el premio se reparte a partes iguales. Los importes se guardan exactos
   y solo se redondean al céntimo en los pagos finales.
+- Al finalizar, cada jugador tiene su tarjeta con lo que paga o recibe, con el
+  mínimo número de pagos posible. Cada pago se puede marcar como pagado.
+- Los jugadores se pueden renombrar, borrar (si nunca han jugado) u ocultar.
 - Los datos se guardan en el dispositivo. Usa *Copia de seguridad* para
   exportarlos o pasarlos a otro.
 

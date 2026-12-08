@@ -11,6 +11,7 @@ import { notify } from '../app.js';
 // Estado de la pantalla que sobrevive a los repintados.
 const auto = { timer: null, seconds: 5 };
 let claim = null; // null | 'line' | 'bingo'
+let resumeAuto = false; // si el automático estaba en marcha al cantar
 
 const euros = (q) => formatEuros(Math.round(q.n / q.d));
 
@@ -72,8 +73,10 @@ function claimPanel(store, go, game, prizes) {
     if (isLine) {
       if (!store.update((s) => awardLine(s, ids))) { claim = 'line'; return; }
       notify(message);
+      if (resumeAuto) { resumeAuto = false; startAuto(store); go('#/bombo'); }
     } else {
       if (!store.update((s) => awardBingo(s, ids))) { claim = 'bingo'; return; }
+      resumeAuto = false;
       notify(message);
       go('#/preparar');
     }
@@ -88,7 +91,14 @@ function claimPanel(store, go, game, prizes) {
           h('input', { type: 'checkbox', onchange: (e) => (e.target.checked ? chosen.add(id) : chosen.delete(id)) }),
           h('span', {}, playerName(state, id)))))),
       h('div', { class: 'claim-actions' },
-        h('button', { class: 'btn btn-ghost', onclick: () => { claim = null; go('#/bombo'); } }, 'Cancelar'),
+        h('button', {
+          class: 'btn btn-ghost',
+          onclick: () => {
+            claim = null;
+            if (resumeAuto) { resumeAuto = false; startAuto(store); }
+            go('#/bombo');
+          },
+        }, 'Cancelar'),
         h('button', { class: `btn ${isLine ? 'btn-line' : 'btn-bingo'}`, onclick: confirm }, 'Confirmar')),
     ),
   );
@@ -97,7 +107,7 @@ function claimPanel(store, go, game, prizes) {
 export function render(root, store, go) {
   const night = getOpenNight(store.get());
   const game = currentGame(night);
-  if (!game) { stopAuto(); claim = null; redirect(go, night ? '#/preparar' : '#/'); return; }
+  if (!game) { stopAuto(); claim = null; resumeAuto = false; redirect(go, night ? '#/preparar' : '#/'); return; }
 
   const prizes = gamePrizes(game);
   const drawn = game.drawn;
@@ -108,7 +118,7 @@ export function render(root, store, go) {
   const canLine = game.type === 'normal' && !lineGiven;
   const full = drawn.length >= BALLS;
 
-  const openClaim = (kind) => { stopAuto(); claim = kind; go('#/bombo'); };
+  const openClaim = (kind) => { resumeAuto = auto.timer !== null; stopAuto(); claim = kind; go('#/bombo'); };
 
   const prizeText = game.type === 'supertop'
     ? `Supertop: bingo ${euros(prizes.bingo)}`

@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Cambia CACHE cada vez que publiques una versión nueva.
-const CACHE = 'bingo-v1';
+const CACHE = 'bingo-v2';
 const FILES = [
   './',
   'index.html',
@@ -22,6 +22,7 @@ const FILES = [
   'src/storage.js',
   'src/ui/backup.js',
   'src/ui/balance.js',
+  'src/ui/cards.js',
   'src/ui/dom.js',
   'src/ui/drum.js',
   'src/ui/history.js',

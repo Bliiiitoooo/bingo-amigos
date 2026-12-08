@@ -190,3 +190,110 @@ test('cancelGame quita la partida si aún no ha salido ninguna bola', () => {
   s = m.drawInGame(s, seq(0));
   assert.throws(() => m.cancelGame(s), /bolas/);
 });
+
+test('lineBp: por defecto, se valida y se recuerda para la noche siguiente', () => {
+  const { state, ids } = nightWith('A');
+  assert.equal(night(state).lineBp, 2667);
+  assert.throws(() => m.setNightSettings(state, { basePriceCents: 100, supertopMultiplier: 2, lineBp: 10001 }), /entre 0 y 100/);
+  assert.throws(() => m.setNightSettings(state, { basePriceCents: 100, supertopMultiplier: 2, lineBp: -1 }), /entre 0 y 100/);
+  let s = m.setNightSettings(state, { basePriceCents: 100, supertopMultiplier: 2, lineBp: 3000 });
+  s = m.startGame(s, { type: 'normal', cards: { [ids.A]: 1 } });
+  assert.equal(game(s).lineBp, 3000);
+  s = m.drawInGame(s, seq(0));
+  s = m.awardBingo(s, [ids.A]);
+  s = m.finishNight(s);
+  s = m.openNight(s).state;
+  assert.equal(night(s).lineBp, 3000);
+});
+
+test('startGame normal guarda lineBp por defecto y supertop no', () => {
+  const { state, ids } = nightWith('A');
+  assert.equal(game(m.startGame(state, { type: 'normal', cards: { [ids.A]: 1 } })).lineBp, 2667);
+  assert.equal(game(m.startGame(state, { type: 'supertop', cards: { [ids.A]: 1 } })).lineBp, undefined);
+});
+
+test('renamePlayer', () => {
+  const { state, ids } = withPlayers('Ana', 'beto');
+  assert.throws(() => m.renamePlayer(state, ids.Ana, 'Beto'), /Ya existe/);
+  assert.throws(() => m.renamePlayer(state, ids.Ana, '  '), /nombre/i);
+  assert.equal(m.renamePlayer(state, ids.Ana, 'ANA').players[0].name, 'ANA');
+  assert.equal(m.renamePlayer(state, ids.Ana, ' Anabel ').players[0].name, 'Anabel');
+});
+
+test('deletePlayer y playerHasPlayed', () => {
+  const { state, ids } = nightWith('A', 'B');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1, [ids.B]: 0 } });
+  assert.equal(m.playerHasPlayed(s, ids.A), true);
+  assert.equal(m.playerHasPlayed(s, ids.B), false);
+  assert.throws(() => m.deletePlayer(s, ids.A), /ocúltalo/);
+  s = m.deletePlayer(s, ids.B);
+  assert.equal(s.players.some((p) => p.id === ids.B), false);
+  assert.equal(night(s).presentIds.includes(ids.B), false);
+});
+
+test('ocultar a quien juega la partida en curso no le quita de ella', () => {
+  const { state, ids } = nightWith('A', 'B');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1, [ids.B]: 0 } });
+  s = m.setPlayerHidden(s, ids.A, true);
+  assert.equal(s.players.find((p) => p.id === ids.A).hidden, true);
+  assert.ok(night(s).presentIds.includes(ids.A));
+  assert.equal(game(s).cards[ids.A], 1);
+  s = m.setPlayerHidden(s, ids.B, true);
+  assert.equal(night(s).presentIds.includes(ids.B), false);
+  s = m.setPlayerHidden(s, ids.B, false);
+  assert.equal('hidden' in s.players.find((p) => p.id === ids.B), false);
+});
+
+test('setTransferPaid marca y desmarca', () => {
+  const { state } = nightWith('A');
+  const nid = night(state).id;
+  let s = m.setTransferPaid(state, nid, 'a>b:250', true);
+  s = m.setTransferPaid(s, nid, 'a>b:250', true);
+  assert.deepEqual(s.nights[0].paid, ['a>b:250']);
+  s = m.setTransferPaid(s, nid, 'a>b:250', false);
+  assert.deepEqual(s.nights[0].paid, []);
+});
+
+test('borrar a un jugador con 0 cartones deja un estado válido al guardar', async () => {
+  const { importState, exportState } = await import('../../src/storage.js');
+  const { state, ids } = nightWith('A', 'B');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1, [ids.B]: 0 } });
+  s = m.deletePlayer(s, ids.B);
+  assert.equal(ids.B in game(s).cards, false);
+  assert.doesNotThrow(() => importState(exportState(s)));
+});
+
+test('borrar a quien estuvo presente en una noche cerrada deja datos válidos', async () => {
+  const { importState, exportState, loadState, saveState } = await import('../../src/storage.js');
+  const { state, ids } = nightWith('A', 'P');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1 } });
+  s = m.drawInGame(s, seq(0));
+  s = m.awardBingo(s, [ids.A]);
+  s = m.finishNight(s);
+  s = m.deletePlayer(s, ids.P);
+  assert.equal(s.nights[0].presentIds.includes(ids.P), false);
+  assert.doesNotThrow(() => importState(exportState(s)));
+  const map = new Map();
+  const storage = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
+  saveState(s, storage);
+  assert.deepEqual(loadState(storage), s);
+});
+
+test('un jugador ocultado durante la partida no sigue en la siguiente', () => {
+  const { state, ids } = nightWith('A', 'L');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1, [ids.L]: 2 } });
+  s = m.drawInGame(s, seq(0));
+  s = m.setPlayerHidden(s, ids.L, true);
+  assert.ok(night(s).presentIds.includes(ids.L));
+  const afterBingo = m.awardBingo(s, [ids.A]);
+  assert.equal(night(afterBingo).presentIds.includes(ids.L), false);
+  assert.deepEqual(m.defaultCards(night(afterBingo)), { [ids.A]: 1 });
+  const afterAnnul = m.annulGame(s, game(s).id);
+  assert.equal(night(afterAnnul).presentIds.includes(ids.L), false);
+});
+
+test('añadir el nombre de un jugador oculto avisa de que está oculto', () => {
+  const { state, ids } = withPlayers('Pol');
+  const s = m.setPlayerHidden(state, ids.Pol, true);
+  assert.throws(() => m.addPlayer(s, 'pol'), /oculto/);
+});

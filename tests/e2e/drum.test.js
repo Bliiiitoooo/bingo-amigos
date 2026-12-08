@@ -116,8 +116,67 @@ test('cambiar cartones antes de la primera bola', async () => {
     await setCards(page, 'Luis', 2);
     await button(page, 'Empezar').click();
     await page.waitForURL(/#\/bombo$/);
-    await page.getByText('Línea 0,90 € · Bingo 2,10 €').waitFor();
+    await page.getByText('Línea 1,00 € · Bingo 2,00 €').waitFor();
     await drawBalls(page, 1);
     assert.equal(await button(page, 'Cambiar cartones').count(), 0);
+  });
+});
+
+async function autoGame(page) {
+  await page.clock.install();
+  await page.reload();
+  await startSimpleGame(page);
+  await button(page, 'Auto').click();
+  await page.clock.runFor(5000);
+  assert.equal(await counter(page).textContent(), 'Bolas: 1/90');
+}
+
+test('el automático se reanuda tras cancelar un canto', async () => {
+  await withApp(async ({ page }) => {
+    await autoGame(page);
+    await button(page, '¡Bingo!').click();
+    await button(page, 'Cancelar').click();
+    await page.clock.runFor(10000);
+    assert.equal(await counter(page).textContent(), 'Bolas: 3/90');
+  });
+});
+
+test('el automático se reanuda tras confirmar la línea', async () => {
+  await withApp(async ({ page }) => {
+    await autoGame(page);
+    await button(page, '¡Línea!').click();
+    await page.getByRole('checkbox', { name: 'Ana', exact: true }).check();
+    await button(page, 'Confirmar').click();
+    await page.clock.runFor(5000);
+    assert.equal(await counter(page).textContent(), 'Bolas: 2/90');
+  });
+});
+
+test('tras el bingo el automático no sigue en la partida siguiente', async () => {
+  await withApp(async ({ page }) => {
+    await autoGame(page);
+    await button(page, '¡Bingo!').click();
+    await page.getByRole('checkbox', { name: 'Ana', exact: true }).check();
+    await button(page, 'Confirmar').click();
+    await page.waitForURL(/#\/preparar$/);
+    await button(page, 'Empezar').click();
+    await page.waitForURL(/#\/bombo$/);
+    await counter(page).waitFor();
+    assert.equal(await button(page, 'Auto').getAttribute('aria-pressed'), 'false');
+    await page.clock.runFor(10000);
+    assert.equal(await counter(page).textContent(), 'Bolas: 0/90');
+  });
+});
+
+test('si el automático estaba parado, cancelar no lo enciende', async () => {
+  await withApp(async ({ page }) => {
+    await page.clock.install();
+    await page.reload();
+    await startSimpleGame(page);
+    await drawBalls(page, 1);
+    await button(page, '¡Bingo!').click();
+    await button(page, 'Cancelar').click();
+    await page.clock.runFor(10000);
+    assert.equal(await counter(page).textContent(), 'Bolas: 1/90');
   });
 });

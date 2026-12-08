@@ -77,3 +77,43 @@ test('partidas anuladas y en juego no cuentan', () => {
   });
   assert.deepEqual(withOthers, base);
 });
+
+import { lineCents, DEFAULT_LINE_BP } from '../../src/accounting.js';
+
+test('el porcentaje por defecto es 26,67 %', () => assert.equal(DEFAULT_LINE_BP, 2667));
+
+test('línea al 26,67 % redondeada a 0,50 €', () => {
+  const pots = [50, 500, 600, 750, 1000, 1500];
+  assert.deepEqual(pots.map((p) => lineCents(p, 2667)), [0, 150, 150, 200, 250, 400]);
+});
+
+test('línea en los extremos y empate hacia arriba', () => {
+  assert.equal(lineCents(750, 0), 0);
+  assert.equal(lineCents(750, 10000), 750);
+  assert.equal(lineCents(100, 2500), 50);
+});
+
+test('gamePrizes usa lineBp de la partida', () => {
+  const cards = { a: 3, b: 3, c: 3, d: 3, e: 3 };
+  const p = gamePrizes(game({ lineBp: 2667, priceCents: 50, cards, lineWinners: ['a'], bingoWinners: ['b'] }));
+  assert.deepEqual(p.line, r(200));
+  assert.deepEqual(p.bingo, r(550));
+});
+
+test('normal cerrada sin línea con lineBp: todo el bote al bingo', () => {
+  const cards = { a: 3, b: 3, c: 3, d: 3, e: 3 };
+  assert.deepEqual(gamePrizes(game({ lineBp: 2667, priceCents: 50, cards, bingoWinners: ['a'] })).bingo, r(750));
+});
+
+test('línea + bingo = bote, sin negativos, para muchos botes y porcentajes', () => {
+  for (const bp of [0, 2667, 10000]) {
+    for (let pot = 50; pot <= 3000; pot += 50) {
+      const line = lineCents(pot, bp);
+      const g = game({ lineBp: bp, priceCents: pot, cards: { a: 1 }, lineWinners: ['a'], bingoWinners: ['a'] });
+      const { line: l, bingo } = gamePrizes(g);
+      assert.ok(line >= 0 && line <= pot, `${pot} ${bp}`);
+      assert.equal(l.n / l.d + bingo.n / bingo.d, pot);
+      assert.ok(bingo.n >= 0);
+    }
+  }
+});

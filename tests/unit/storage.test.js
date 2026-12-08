@@ -69,3 +69,38 @@ test('cargar datos guardados no válidos guarda una copia de recuperación', () 
   assert.deepEqual(loadState(storage), m.emptyState());
   assert.equal(storage.getItem('bingo-amigos/recuperacion'), '{"version":1,"players":[],"nights":[null]}');
 });
+
+import { nightBalances } from '../../src/accounting.js';
+
+function legacy(state) {
+  const s = structuredClone(state);
+  for (const n of s.nights) { delete n.lineBp; for (const g of n.games) delete g.lineBp; }
+  return s;
+}
+
+test('datos de la versión anterior cargan e importan sin cambiar los saldos', () => {
+  const old = legacy(sampleState());
+  const before = nightBalances(old.nights[0]);
+  const storage = fakeStorage();
+  storage.setItem(STORAGE_KEY, JSON.stringify(old));
+  const loaded = loadState(storage);
+  assert.deepEqual(loaded, old);
+  assert.deepEqual(nightBalances(importState(JSON.stringify(old)).nights[0]), before);
+});
+
+test('los campos nuevos hacen ida y vuelta', () => {
+  const s = sampleState();
+  s.players[1].hidden = true;
+  s.nights[0].paid = ['x>y:100'];
+  assert.equal(s.nights[0].lineBp, 2667);
+  assert.deepEqual(importState(exportState(s)), s);
+});
+
+test('importar rechaza campos nuevos con tipo incorrecto', () => {
+  const good = JSON.parse(exportState(sampleState()));
+  const bad1 = structuredClone(good); bad1.players[0].hidden = 'sí';
+  const bad2 = structuredClone(good); bad2.nights[0].lineBp = 20000;
+  const bad3 = structuredClone(good); bad3.nights[0].paid = [1];
+  const bad4 = structuredClone(good); bad4.nights[0].games[0].lineBp = 1.5;
+  for (const b of [bad1, bad2, bad3, bad4]) assert.throws(() => importState(JSON.stringify(b)), { message: MSG });
+});
