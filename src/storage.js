@@ -7,6 +7,7 @@ const INVALID = 'El archivo no es una copia válida de Bingo entre amigos';
 
 const isInt = (x) => Number.isInteger(x);
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const optBp = (x) => x === undefined || (isInt(x) && x >= 0 && x <= 10000);
 const NIGHT_STATUS = ['en_curso', 'pausada', 'finalizada'];
 const GAME_STATUS = ['en_juego', 'cerrada', 'anulada'];
 
@@ -25,7 +26,7 @@ function validGame(g, playerIds) {
   if (g.type === 'supertop' && g.lineWinners !== null) return false;
   if (g.lineAtBall !== null && !(isInt(g.lineAtBall) && g.lineAtBall >= 1 && g.lineAtBall <= g.drawn.length)) return false;
   if (g.status === 'cerrada' && g.bingoWinners === null) return false;
-  return true;
+  return optBp(g.lineBp);
 }
 
 function validNight(n, playerIds) {
@@ -34,6 +35,8 @@ function validNight(n, playerIds) {
   if (n.status === 'finalizada' ? typeof n.finishedAt !== 'string' : n.finishedAt !== null) return false;
   if (!isInt(n.basePriceCents) || n.basePriceCents <= 0 || !isInt(n.supertopMultiplier) || n.supertopMultiplier < 1) return false;
   if (!Array.isArray(n.presentIds) || !n.presentIds.every((id) => playerIds.has(id))) return false;
+  if (!optBp(n.lineBp)) return false;
+  if (n.paid !== undefined && !(Array.isArray(n.paid) && n.paid.every((k) => typeof k === 'string'))) return false;
   if (!Array.isArray(n.games) || !n.games.every((g) => validGame(g, playerIds))) return false;
   const inPlay = n.games.filter((g) => g.status === 'en_juego').length;
   return inPlay <= (n.status === 'finalizada' ? 0 : 1);
@@ -41,7 +44,8 @@ function validNight(n, playerIds) {
 
 function isValid(s) {
   if (!isObj(s) || s.version !== 1 || !Array.isArray(s.players) || !Array.isArray(s.nights)) return false;
-  if (!s.players.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string')) return false;
+  if (!s.players.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string'
+    && (p.hidden === undefined || typeof p.hidden === 'boolean'))) return false;
   const playerIds = new Set(s.players.map((p) => p.id));
   if (playerIds.size !== s.players.length) return false;
   if (!s.nights.every((n) => validNight(n, playerIds))) return false;
