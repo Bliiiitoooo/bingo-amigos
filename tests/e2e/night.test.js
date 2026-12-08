@@ -40,6 +40,9 @@ test('una noche completa: saldos exactos, liquidación e historial', async () =>
     assert.equal(await netOf(page, 'Ana'), '+1,73 €');
     assert.equal(await netOf(page, 'Luis'), '-0,95 €');
     assert.equal(await netOf(page, 'Marta'), '-0,78 €');
+    // Ha ganado − Ha puesto = Saldo en cada fila.
+    assert.equal(await page.locator('[data-player="Marta"] [data-role="won"]').textContent(), '1,22 €');
+    assert.equal(await page.locator('[data-player="Ana"] [data-role="won"]').textContent(), '4,23 €');
 
     await button(page, 'Finalizar').click();
     await page.waitForURL(/#\/liquidacion\/.+$/);
@@ -100,6 +103,13 @@ test('copia de seguridad: rechaza archivos no válidos y restaura la exportada',
 
     await page.locator('input[type="file"]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('hola') });
     await page.getByRole('alert').getByText('El archivo no es una copia válida de Bingo entre amigos').waitFor();
+    await page.locator('input[type="file"]').setInputFiles({ name: 'y.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1,"players":[],"nights":[null]}') });
+    await page.getByRole('alert').getByText('El archivo no es una copia válida de Bingo entre amigos').waitFor();
+    await home(page);
+    await button(page, 'Historial').click();
+    await page.locator('[data-role="night"]').first().waitFor();
+    await home(page);
+    await button(page, 'Copia de seguridad').click();
 
     const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Exportar copia').click()]);
     assert.match(download.suggestedFilename(), /^bingo-amigos-\d{4}-\d{2}-\d{2}\.json$/);

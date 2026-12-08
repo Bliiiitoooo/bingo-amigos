@@ -15,9 +15,8 @@ export function nightSummary(state, night) {
     id,
     name: playerName(state, id),
     paid: balances[id] ? approxCents(balances[id].paid) : 0,
-    won: balances[id] ? approxCents(balances[id].won) : 0,
     net: net[id],
-  }));
+  })).map((r) => ({ ...r, won: r.net + r.paid })); // así cada fila cuadra al céntimo
   const transfers = settle(net).map((t) => ({ ...t, fromName: playerName(state, t.from), toName: playerName(state, t.to) }));
   return { rows, transfers };
 }

@@ -133,6 +133,15 @@ export function awardBingo(state, winnerIds) {
   });
 }
 
+// Quita la partida en juego mientras no haya salido ninguna bola, para corregir los cartones.
+export function cancelGame(state) {
+  return onNight(state, (night) => {
+    const game = currentGame(night) ?? fail('No hay ninguna partida en juego');
+    if (game.drawn.length > 0) fail('Ya han salido bolas: los cartones no se pueden cambiar');
+    night.games = night.games.filter((g) => g !== game);
+  });
+}
+
 export function annulGame(state, gameId) {
   return onNight(state, (night) => {
     const game = night.games.find((g) => g.id === gameId) ?? fail('Partida no encontrada');

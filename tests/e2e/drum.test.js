@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, button, startSimpleGame, drawBalls, counter } from './helpers.js';
+import { withApp, button, startSimpleGame, drawBalls, counter, setCards } from './helpers.js';
 
 test('sacar bolas, últimas bolas, tablero y deshacer', async () => {
   await withApp(async ({ page, errors }) => {
@@ -93,4 +93,31 @@ test('sin voz en el dispositivo el bombo funciona en silencio', async () => {
     assert.equal(await counter(page).textContent(), 'Bolas: 2/90');
     assert.deepEqual(errors, []);
   }, { initScript: () => { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }); Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: undefined, configurable: true }); } });
+});
+
+test('bingo sin línea anuncia el bote entero', async () => {
+  await withApp(async ({ page }) => {
+    await startSimpleGame(page);
+    await drawBalls(page, 1);
+    await button(page, '¡Bingo!').click();
+    await page.getByText('Premio: 2,00 €').waitFor();
+    await page.getByRole('checkbox', { name: 'Ana', exact: true }).check();
+    await button(page, 'Confirmar').click();
+    await page.waitForURL(/#\/preparar$/);
+    assert.match(await page.getByRole('status').textContent(), /Ana: 2,00 €/);
+  });
+});
+
+test('cambiar cartones antes de la primera bola', async () => {
+  await withApp(async ({ page }) => {
+    await startSimpleGame(page);
+    await button(page, 'Cambiar cartones').click();
+    await page.waitForURL(/#\/preparar$/);
+    await setCards(page, 'Luis', 2);
+    await button(page, 'Empezar').click();
+    await page.waitForURL(/#\/bombo$/);
+    await page.getByText('Línea 0,90 € · Bingo 2,10 €').waitFor();
+    await drawBalls(page, 1);
+    assert.equal(await button(page, 'Cambiar cartones').count(), 0);
+  });
 });

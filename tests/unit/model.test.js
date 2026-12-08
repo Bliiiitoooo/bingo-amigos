@@ -179,3 +179,14 @@ test('las funciones no mutan el estado de entrada', () => {
   m.pauseNight(s);
   assert.deepEqual(before2.nights[0].games[0].drawn, []);
 });
+
+test('cancelGame quita la partida si aún no ha salido ninguna bola', () => {
+  const { state, ids } = nightWith('A', 'B');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1, [ids.B]: 1 } });
+  s = m.cancelGame(s);
+  assert.equal(night(s).games.length, 0);
+  assert.equal(game(s), null);
+  s = m.startGame(s, { type: 'normal', cards: { [ids.A]: 1, [ids.B]: 2 } });
+  s = m.drawInGame(s, seq(0));
+  assert.throws(() => m.cancelGame(s), /bolas/);
+});

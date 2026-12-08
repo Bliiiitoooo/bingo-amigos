@@ -51,8 +51,8 @@ export function render(root, store, go) {
               h('th', { scope: 'col' }, 'Saldo'))),
             h('tbody', {}, rows.map((r) => h('tr', { 'data-player': r.name },
               h('th', { scope: 'row' }, r.name),
-              h('td', {}, formatEuros(r.paid)),
-              h('td', {}, formatEuros(r.won)),
+              h('td', { 'data-role': 'paid' }, formatEuros(r.paid)),
+              h('td', { 'data-role': 'won' }, formatEuros(r.won)),
               h('td', { 'data-role': 'net', class: r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : '' }, formatSigned(r.net))))))
           : h('p', { class: 'empty' }, 'Todavía no hay cuentas: jugad una partida.'),
         h('p', { class: 'hint' }, 'Se cuentan las partidas terminadas. Los importes exactos se redondean al céntimo solo al liquidar.')),

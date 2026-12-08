@@ -1,6 +1,6 @@
 import { h, playerName, redirect } from './dom.js';
 import {
-  getOpenNight, currentGame, drawInGame, undoLastBall, awardLine, awardBingo, pauseNight,
+  getOpenNight, currentGame, drawInGame, undoLastBall, awardLine, awardBingo, pauseNight, cancelGame,
 } from '../model.js';
 import { gamePrizes } from '../accounting.js';
 import { formatEuros } from '../format.js';
@@ -59,7 +59,8 @@ function claimPanel(store, go, game, prizes) {
   const state = store.get();
   const candidates = Object.entries(game.cards).filter(([, n]) => n > 0).map(([id]) => id);
   const chosen = new Set();
-  const prize = isLine ? prizes.line : prizes.bingo;
+  // Si se canta bingo sin haber dado la línea, el premio de la línea va al bingo.
+  const prize = isLine ? prizes.line : gamePrizes({ ...game, status: 'cerrada' }).bingo;
 
   const confirm = () => {
     const ids = candidates.filter((id) => chosen.has(id));
@@ -126,6 +127,10 @@ export function render(root, store, go) {
         h('h1', {}, `Partida ${gameNumber}`),
         h('p', { class: 'drum-prizes' }, prizeText),
         h('div', { class: 'page-tools' },
+          drawn.length === 0 && h('button', {
+            class: 'btn btn-ghost',
+            onclick: () => { stopAuto(); if (store.update(cancelGame)) go('#/preparar'); },
+          }, 'Cambiar cartones'),
           h('button', { class: 'btn btn-ghost', onclick: () => go('#/saldo') }, 'Saldo'),
           h('button', { class: 'btn btn-ghost', onclick: () => { stopAuto(); if (store.update(pauseNight)) go('#/'); } }, 'Pausar'),
         ),

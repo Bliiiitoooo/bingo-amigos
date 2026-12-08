@@ -45,3 +45,27 @@ test('importar archivos no válidos lanza el mensaje exacto', () => {
     assert.throws(() => importState(text), { message: MSG }, text);
   }
 });
+
+test('importar rechaza noches y partidas con estructura incorrecta', () => {
+  const good = JSON.parse(exportState(sampleState()));
+  const night = good.nights[0];
+  const game = night.games[0];
+  const variants = [
+    { ...good, nights: [null] },
+    { ...good, nights: [{ status: 'en_curso' }] },
+    { ...good, nights: [{ ...night, status: 'rara' }] },
+    { ...good, nights: [{ ...night, games: [{ ...game, cards: { [good.players[0].id]: 5 } }] }] },
+    { ...good, nights: [{ ...night, games: [{ ...game, drawn: [91] }] }] },
+    { ...good, nights: [{ ...night, games: [{ ...game, bingoWinners: ['desconocido'] }] }] },
+    { ...good, nights: [{ ...night, games: [{ ...game, priceCents: -100 }] }] },
+    { ...good, nights: [{ ...night, status: 'en_curso' }, { ...night, id: 'otra', status: 'pausada' }] },
+  ];
+  for (const v of variants) assert.throws(() => importState(JSON.stringify(v)), { message: MSG }, JSON.stringify(v).slice(0, 200));
+});
+
+test('cargar datos guardados no válidos guarda una copia de recuperación', () => {
+  const storage = fakeStorage();
+  storage.setItem(STORAGE_KEY, '{"version":1,"players":[],"nights":[null]}');
+  assert.deepEqual(loadState(storage), m.emptyState());
+  assert.equal(storage.getItem('bingo-amigos/recuperacion'), '{"version":1,"players":[],"nights":[null]}');
+});
