@@ -3,7 +3,7 @@ import {
   getOpenNight, currentGame, defaultCards, setPresent, addPlayer,
   setNightSettings, startGame, pauseNight,
 } from '../model.js';
-import { gamePotCents, gamePrizes } from '../accounting.js';
+import { gamePotCents, gamePrizes, DEFAULT_LINE_BP } from '../accounting.js';
 import { formatEuros } from '../format.js';
 import { finishNightFlow } from './summary.js';
 
@@ -20,6 +20,7 @@ function draftFor(night) {
       cards: defaultCards(night),
       priceText: (night.basePriceCents / 100).toFixed(2),
       multText: String(night.supertopMultiplier),
+      lineText: ((night.lineBp ?? DEFAULT_LINE_BP) / 100).toFixed(2),
     };
   }
   const defaults = defaultCards(night);
@@ -28,6 +29,7 @@ function draftFor(night) {
 }
 
 const parseCents = (text) => Math.round(parseFloat(String(text).replace(',', '.')) * 100);
+const parseBp = (text) => Math.round(parseFloat(String(text).replace(',', '.')) * 100);
 
 function summaryLines(d) {
   const base = parseCents(d.priceText);
@@ -35,7 +37,9 @@ function summaryLines(d) {
   if (!Number.isFinite(base) || base <= 0) return ['Escribe el precio del cartón'];
   const priceCents = d.type === 'supertop' ? base * mult : base;
   if (!Number.isInteger(priceCents)) return ['Revisa el precio y el multiplicador'];
-  const game = { type: d.type, priceCents, cards: d.cards, status: 'en_juego', lineWinners: null };
+  const lineBp = parseBp(d.lineText);
+  if (d.type === 'normal' && !(lineBp >= 0 && lineBp <= 10000)) return ['Revisa el porcentaje de la línea'];
+  const game = { type: d.type, priceCents, cards: d.cards, status: 'en_juego', lineWinners: null, lineBp };
   const pot = gamePotCents(game);
   const { line, bingo } = gamePrizes(game);
   const euros = (q) => formatEuros(Math.round(q.n / q.d));
@@ -67,7 +71,7 @@ export function render(root, store, go) {
   };
   const repaint = () => { root.replaceChildren(); render(root, store, go); };
 
-  const playerRows = state.players.map((p) => {
+  const playerRows = state.players.filter((p) => !p.hidden || present.has(p.id)).map((p) => {
     const isIn = present.has(p.id);
     return h('li', { class: `player-row${isIn ? ' is-in' : ''}` },
       h('label', { class: 'check' },
@@ -117,12 +121,18 @@ export function render(root, store, go) {
       typeRadio('normal', 'Normal'), typeRadio('supertop', 'Supertop')),
     h('p', { class: 'hint' }, d.type === 'supertop'
       ? 'Sin línea: todo el bote va al bingo.'
-      : 'El 30 % del bote va a la línea y el 70 % al bingo.'),
+      : 'La línea se lleva su porcentaje del bote, redondeado a 0,50 €, y el bingo el resto.'),
     h('div', { class: 'field' },
       h('label', { for: 'price' }, 'Precio del cartón (€)'),
       h('input', {
         id: 'price', type: 'number', inputmode: 'decimal', min: '0.5', step: '0.5', value: d.priceText,
         oninput: (e) => { d.priceText = e.target.value; paintSummary(); },
+      })),
+    d.type === 'normal' && h('div', { class: 'field' },
+      h('label', { for: 'line-pct' }, 'Línea (%)'),
+      h('input', {
+        id: 'line-pct', type: 'number', inputmode: 'decimal', min: '0', max: '100', step: '0.01', value: d.lineText,
+        oninput: (e) => { d.lineText = e.target.value; paintSummary(); },
       })),
     d.type === 'supertop' && h('div', { class: 'field' },
       h('label', { for: 'mult' }, 'Multiplicador supertop'),
@@ -137,6 +147,7 @@ export function render(root, store, go) {
       const withSettings = setNightSettings(s, {
         basePriceCents: parseCents(d.priceText),
         supertopMultiplier: Number(d.multText),
+        lineBp: parseBp(d.lineText),
       });
       return startGame(withSettings, { type: d.type, cards: d.cards });
     });
