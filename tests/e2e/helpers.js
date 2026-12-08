@@ -9,6 +9,7 @@ export async function withApp(fn, { initScript } = {}) {
   const browser = await chromium.launch();
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
+  page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e));
   if (initScript) await page.addInitScript(initScript);
@@ -46,3 +47,18 @@ export async function newNight(page, names, { priceEuros } = {}) {
   for (const name of names) await page.getByRole('checkbox', { name, exact: true }).check();
   if (priceEuros !== undefined) await page.getByLabel('Precio del cartón (€)').fill(String(priceEuros));
 }
+
+// Prepara y empieza una partida normal con 1 cartón cada uno.
+export async function startSimpleGame(page, names = ['Ana', 'Luis'], { type = 'normal' } = {}) {
+  await newNight(page, names, { priceEuros: '1' });
+  for (const name of names) await setCards(page, name, 1);
+  if (type === 'supertop') await page.getByRole('radio', { name: 'Supertop' }).check();
+  await button(page, 'Empezar').click();
+  await page.waitForURL(/#\/bombo$/);
+}
+
+export async function drawBalls(page, n) {
+  for (let i = 0; i < n; i++) await button(page, 'Sacar bola').click();
+}
+
+export const counter = (page) => page.locator('[data-role="counter"]');

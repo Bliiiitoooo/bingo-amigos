@@ -3,8 +3,9 @@ import { loadState, saveState } from './storage.js';
 import * as home from './ui/home.js';
 import * as players from './ui/players.js';
 import * as setup from './ui/setup.js';
+import * as drum from './ui/drum.js';
 
-const routes = { '': home, jugadores: players, preparar: setup };
+const routes = { '': home, jugadores: players, preparar: setup, bombo: drum };
 
 let state = loadState();
 const root = document.getElementById('app');
