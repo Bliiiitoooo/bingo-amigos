@@ -10,6 +10,7 @@ async function claim(page, kind, names) {
 }
 
 const netOf = (page, name) => page.locator(`[data-player="${name}"] [data-role="net"]`).textContent();
+const debt = (page, player, text) => page.locator(`[data-player="${player}"] [data-role="debt"]`).filter({ hasText: text });
 const home = (page) => page.goto(page.url().replace(/#.*$/, '#/'));
 
 async function playFullNight(page) {
@@ -37,18 +38,27 @@ test('una noche completa: saldos exactos, liquidación e historial', async () =>
     await playFullNight(page);
     await button(page, 'Saldo').click();
     await page.waitForURL(/#\/saldo$/);
-    assert.equal(await netOf(page, 'Ana'), '+1,73 €');
-    assert.equal(await netOf(page, 'Luis'), '-0,95 €');
-    assert.equal(await netOf(page, 'Marta'), '-0,78 €');
-    // Ha ganado − Ha puesto = Saldo en cada fila.
-    assert.equal(await page.locator('[data-player="Marta"] [data-role="won"]').textContent(), '1,22 €');
-    assert.equal(await page.locator('[data-player="Ana"] [data-role="won"]').textContent(), '4,23 €');
+    assert.equal(await netOf(page, 'Ana'), '+1,75 €');
+    assert.equal(await netOf(page, 'Luis'), '-1,00 €');
+    assert.equal(await netOf(page, 'Marta'), '-0,75 €');
+    // En Saldo se ven los pagos, pero no se pueden marcar.
+    await debt(page, 'Ana', 'Recibe de Luis').waitFor();
+    assert.equal(await button(page, 'Marcar pagado').count(), 0);
 
     await button(page, 'Finalizar').click();
     await page.waitForURL(/#\/liquidacion\/.+$/);
-    await page.locator('[data-role="transfer"]').first().waitFor();
-    const transfers = await page.locator('[data-role="transfer"]').allTextContents();
-    assert.deepEqual(transfers.sort(), ['Luis paga 0,95 € a Ana', 'Marta paga 0,78 € a Ana']);
+    await debt(page, 'Ana', 'Recibe de Luis').waitFor();
+    assert.match(await debt(page, 'Ana', 'Recibe de Luis').textContent(), /1,00 €/);
+    assert.match(await debt(page, 'Ana', 'Recibe de Marta').textContent(), /0,75 €/);
+    assert.match(await debt(page, 'Luis', 'Paga a Ana').textContent(), /1,00 €/);
+    assert.equal(await page.locator('[data-player="Ana"] [data-role="debt"]').count(), 2);
+
+    // Marcar pagado se refleja en las dos tarjetas y sobrevive a recargar.
+    await debt(page, 'Ana', 'Recibe de Luis').getByRole('button', { name: 'Marcar pagado' }).click();
+    await debt(page, 'Luis', 'Paga a Ana').getByRole('button', { name: '✓ Pagado' }).waitFor();
+    await page.reload();
+    await debt(page, 'Ana', 'Recibe de Luis').getByRole('button', { name: '✓ Pagado' }).waitFor();
+    assert.equal(await debt(page, 'Ana', 'Recibe de Marta').getByRole('button', { name: 'Marcar pagado' }).count(), 1);
 
     await button(page, 'Volver').click();
     await button(page, 'Historial').click();
@@ -56,8 +66,7 @@ test('una noche completa: saldos exactos, liquidación e historial', async () =>
     assert.equal(await page.locator('[data-role="night"]').count(), 1);
     await page.locator('[data-role="night"]').first().click();
     await page.waitForURL(/#\/liquidacion\/.+$/);
-    await page.locator('[data-role="transfer"]').first().waitFor();
-    assert.equal(await page.locator('[data-role="transfer"]').count(), 2);
+    await debt(page, 'Luis', 'Paga a Ana').getByRole('button', { name: '✓ Pagado' }).waitFor();
     assert.deepEqual(errors, []);
   });
 });
@@ -72,7 +81,7 @@ test('finalizar con una partida a medias pide anularla', async () => {
     await button(page, 'Finalizar').click();
     await page.waitForURL(/#\/liquidacion\/.+$/);
     await page.getByText('Nadie debe nada.').waitFor();
-    assert.equal(await page.locator('[data-role="transfer"]').count(), 0);
+    assert.equal(await page.locator('[data-role="debt"]').count(), 0);
   });
 });
 
@@ -98,6 +107,8 @@ test('copia de seguridad: rechaza archivos no válidos y restaura la exportada',
     await button(page, 'Saldo').click();
     await button(page, 'Finalizar').click();
     await page.waitForURL(/#\/liquidacion\/.+$/);
+    await debt(page, 'Luis', 'Paga a Ana').getByRole('button', { name: 'Marcar pagado' }).click();
+    await debt(page, 'Luis', 'Paga a Ana').getByRole('button', { name: '✓ Pagado' }).waitFor();
     await home(page);
     await button(page, 'Copia de seguridad').click();
 
@@ -126,5 +137,7 @@ test('copia de seguridad: rechaza archivos no válidos y restaura la exportada',
     await button(page, 'Historial').click();
     await page.locator('[data-role="night"]').first().waitFor();
     assert.equal(await page.locator('[data-role="night"]').count(), 1);
+    await page.locator('[data-role="night"]').first().click();
+    await debt(page, 'Luis', 'Paga a Ana').getByRole('button', { name: '✓ Pagado' }).waitFor();
   });
 });

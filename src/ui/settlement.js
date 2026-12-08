@@ -1,5 +1,7 @@
 import { h, redirect } from './dom.js';
-import { formatEuros, formatSigned, formatDate, shareText } from '../format.js';
+import { formatDate, shareText } from '../format.js';
+import { playerCards } from './cards.js';
+import { setTransferPaid } from '../model.js';
 import { nightSummary } from './summary.js';
 import { notify, showError } from '../app.js';
 
@@ -32,19 +34,12 @@ export function render(root, store, go, nightId) {
         h('h1', {}, `Cuentas del ${formatDate(date)}`),
         h('button', { class: 'btn btn-primary', onclick: share }, 'Compartir'),
       ),
-      h('div', { class: 'settle-grid' },
-        h('div', { class: 'panel' },
-          h('h2', {}, 'Pagos para quedar en paz'),
-          transfers.length
-            ? h('ol', { class: 'transfers' }, transfers.map((t) => h('li', { 'data-role': 'transfer' },
-              `${t.fromName} paga ${formatEuros(t.cents)} a ${t.toName}`)))
-            : h('p', { class: 'empty' }, 'Nadie debe nada.')),
-        h('div', { class: 'panel' },
-          h('h2', {}, 'Saldos'),
-          h('ul', { class: 'net-list' }, sorted.map((r) => h('li', { 'data-player': r.name },
-            h('span', {}, r.name),
-            h('span', { 'data-role': 'net', class: r.net > 0 ? 'pos' : r.net < 0 ? 'neg' : '' }, formatSigned(r.net)))))),
-      ),
+      transfers.length
+        ? playerCards({ rows, transfers }, {
+          paidKeys: new Set(night.paid ?? []),
+          onToggle: (key, paid) => store.update((st) => setTransferPaid(st, night.id, key, paid)),
+        })
+        : h('p', { class: 'empty panel' }, 'Nadie debe nada.'),
     ),
   );
 }
