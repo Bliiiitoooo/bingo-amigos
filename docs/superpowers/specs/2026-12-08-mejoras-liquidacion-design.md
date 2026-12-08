@@ -1,7 +1,7 @@
 # Mejoras: liquidación por jugador, reparto de la línea, jugadores y automático
 
 Fecha: 2026-12-08
-Estado: pendiente de aprobación
+Estado: aprobado (2026-12-08)
 Parte de: `docs/specs/2026-12-08-bingo-amigos-design.md`. Lo que no se menciona aquí no cambia.
 
 ## Por qué

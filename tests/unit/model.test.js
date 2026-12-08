@@ -262,3 +262,38 @@ test('borrar a un jugador con 0 cartones deja un estado válido al guardar', asy
   assert.equal(ids.B in game(s).cards, false);
   assert.doesNotThrow(() => importState(exportState(s)));
 });
+
+test('borrar a quien estuvo presente en una noche cerrada deja datos válidos', async () => {
+  const { importState, exportState, loadState, saveState } = await import('../../src/storage.js');
+  const { state, ids } = nightWith('A', 'P');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1 } });
+  s = m.drawInGame(s, seq(0));
+  s = m.awardBingo(s, [ids.A]);
+  s = m.finishNight(s);
+  s = m.deletePlayer(s, ids.P);
+  assert.equal(s.nights[0].presentIds.includes(ids.P), false);
+  assert.doesNotThrow(() => importState(exportState(s)));
+  const map = new Map();
+  const storage = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
+  saveState(s, storage);
+  assert.deepEqual(loadState(storage), s);
+});
+
+test('un jugador ocultado durante la partida no sigue en la siguiente', () => {
+  const { state, ids } = nightWith('A', 'L');
+  let s = m.startGame(state, { type: 'normal', cards: { [ids.A]: 1, [ids.L]: 2 } });
+  s = m.drawInGame(s, seq(0));
+  s = m.setPlayerHidden(s, ids.L, true);
+  assert.ok(night(s).presentIds.includes(ids.L));
+  const afterBingo = m.awardBingo(s, [ids.A]);
+  assert.equal(night(afterBingo).presentIds.includes(ids.L), false);
+  assert.deepEqual(m.defaultCards(night(afterBingo)), { [ids.A]: 1 });
+  const afterAnnul = m.annulGame(s, game(s).id);
+  assert.equal(night(afterAnnul).presentIds.includes(ids.L), false);
+});
+
+test('añadir el nombre de un jugador oculto avisa de que está oculto', () => {
+  const { state, ids } = withPlayers('Pol');
+  const s = m.setPlayerHidden(state, ids.Pol, true);
+  assert.throws(() => m.addPlayer(s, 'pol'), /oculto/);
+});

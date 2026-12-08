@@ -30,9 +30,9 @@ function onGame(state, fn) {
 function cleanName(state, name, exceptId = null) {
   const clean = String(name ?? '').trim();
   if (!clean) fail('Escribe un nombre');
-  if (state.players.some((p) => p.id !== exceptId && p.name.toLowerCase() === clean.toLowerCase())) {
-    fail('Ya existe un jugador con ese nombre');
-  }
+  const same = state.players.find((p) => p.id !== exceptId && p.name.toLowerCase() === clean.toLowerCase());
+  if (same?.hidden) fail(`${same.name} está oculto: muéstralo en Jugadores`);
+  if (same) fail('Ya existe un jugador con ese nombre');
   return clean;
 }
 
@@ -61,9 +61,10 @@ export function deletePlayer(state, id) {
   const s = structuredClone(state);
   s.players = s.players.filter((p) => p.id !== id);
   // Quita también las entradas con 0 cartones para que no queden referencias.
-  for (const n of s.nights) for (const g of n.games) delete g.cards[id];
-  const night = getOpenNight(s);
-  if (night) night.presentIds = night.presentIds.filter((x) => x !== id);
+  for (const n of s.nights) {
+    n.presentIds = n.presentIds.filter((x) => x !== id);
+    for (const g of n.games) delete g.cards[id];
+  }
   return s;
 }
 
@@ -184,11 +185,18 @@ export function awardLine(state, winnerIds) {
   });
 }
 
+// Los jugadores ocultos solo siguen presentes mientras juegan la partida en curso.
+function dropHiddenFromPresent(state, night) {
+  const hidden = new Set(state.players.filter((p) => p.hidden).map((p) => p.id));
+  night.presentIds = night.presentIds.filter((id) => !hidden.has(id));
+}
+
 export function awardBingo(state, winnerIds) {
-  return onGame(state, (game) => {
+  return onGame(state, (game, night, s) => {
     checkWinners(game, winnerIds);
     game.bingoWinners = [...winnerIds];
     game.status = 'cerrada';
+    dropHiddenFromPresent(s, night);
   });
 }
 
@@ -202,9 +210,10 @@ export function cancelGame(state) {
 }
 
 export function annulGame(state, gameId) {
-  return onNight(state, (night) => {
+  return onNight(state, (night, s) => {
     const game = night.games.find((g) => g.id === gameId) ?? fail('Partida no encontrada');
     game.status = 'anulada';
+    dropHiddenFromPresent(s, night);
   });
 }
 

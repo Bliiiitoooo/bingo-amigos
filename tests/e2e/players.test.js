@@ -52,3 +52,22 @@ test('quien ya ha jugado se oculta en vez de borrarse', async () => {
     await row(page, 'Ana').getByRole('button', { name: 'Ocultar' }).waitFor();
   });
 });
+
+test('ocultar a mitad de partida: no se le cobra en la siguiente', async () => {
+  await withApp(async ({ page }) => {
+    await newNight(page, ['Ana', 'Luis']);
+    await page.getByRole('group', { name: 'Cartones de Luis' }).getByRole('radio', { name: '2', exact: true }).check();
+    await button(page, 'Empezar').click();
+    await drawBalls(page, 1);
+    await page.goto(page.url().replace(/#.*$/, '#/jugadores'));
+    await row(page, 'Luis').getByRole('button', { name: 'Ocultar' }).click();
+    await page.getByRole('heading', { name: 'Ocultos' }).waitFor();
+    await page.goto(page.url().replace(/#.*$/, '#/bombo'));
+    await button(page, '¡Bingo!').click();
+    await page.getByRole('checkbox', { name: 'Ana', exact: true }).check();
+    await button(page, 'Confirmar').click();
+    await page.waitForURL(/#\/preparar$/);
+    await page.locator('[data-role="summary"]').getByText('Bote: 1,00 €').waitFor();
+    assert.equal(await page.getByRole('checkbox', { name: 'Luis', exact: true }).count(), 0);
+  });
+});
