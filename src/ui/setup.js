@@ -1,10 +1,11 @@
-import { h } from './dom.js';
+import { h, redirect } from './dom.js';
 import {
   getOpenNight, currentGame, defaultCards, setPresent, addPlayer,
   setNightSettings, startGame, pauseNight,
 } from '../model.js';
 import { gamePotCents, gamePrizes } from '../accounting.js';
 import { formatEuros } from '../format.js';
+import { finishNightFlow } from './summary.js';
 
 // Borrador local de la partida que se está preparando. Se rehace al cambiar de
 // noche o cuando termina una partida.
@@ -48,8 +49,8 @@ function summaryLines(d) {
 export function render(root, store, go) {
   const state = store.get();
   const night = getOpenNight(state);
-  if (!night) { queueMicrotask(() => go('#/')); return; }
-  if (currentGame(night)) { queueMicrotask(() => go('#/bombo')); return; }
+  if (!night) { redirect(go, '#/'); return; }
+  if (currentGame(night)) { redirect(go, '#/bombo'); return; }
 
   const d = draftFor(night);
   const gameNumber = night.games.filter((g) => g.status !== 'anulada').length + 1;
@@ -149,6 +150,7 @@ export function render(root, store, go) {
         h('div', { class: 'page-tools' },
           h('button', { class: 'btn btn-ghost', onclick: () => go('#/saldo') }, 'Saldo'),
           h('button', { class: 'btn btn-ghost', onclick: () => { if (store.update(pauseNight)) go('#/'); } }, 'Pausar'),
+          h('button', { class: 'btn btn-ghost', onclick: () => finishNightFlow(store, go) }, 'Finalizar'),
         ),
       ),
       h('div', { class: 'setup-grid' },

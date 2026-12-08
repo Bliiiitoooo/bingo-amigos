@@ -4,8 +4,14 @@ import * as home from './ui/home.js';
 import * as players from './ui/players.js';
 import * as setup from './ui/setup.js';
 import * as drum from './ui/drum.js';
+import * as balance from './ui/balance.js';
+import * as settlement from './ui/settlement.js';
+import * as history from './ui/history.js';
+import * as backup from './ui/backup.js';
 
-const routes = { '': home, jugadores: players, preparar: setup, bombo: drum };
+const routes = { '': home, jugadores: players, preparar: setup, bombo: drum,
+  saldo: balance, liquidacion: settlement, historial: history, copia: backup,
+};
 
 let state = loadState();
 const root = document.getElementById('app');

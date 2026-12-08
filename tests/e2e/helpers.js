@@ -55,6 +55,7 @@ export async function startSimpleGame(page, names = ['Ana', 'Luis'], { type = 'n
   if (type === 'supertop') await page.getByRole('radio', { name: 'Supertop' }).check();
   await button(page, 'Empezar').click();
   await page.waitForURL(/#\/bombo$/);
+  await page.locator('[data-role="counter"]').waitFor();
 }
 
 export async function drawBalls(page, n) {

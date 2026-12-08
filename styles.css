@@ -317,3 +317,50 @@ input::placeholder { color: #7fa594; }
   .controls-claims { width: 100%; }
   .controls-claims .btn-xl { flex: 1; }
 }
+
+/* ---------- Saldo, liquidación, historial ---------- */
+.narrow { max-width: 720px; }
+.balance { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.balance th, .balance td { text-align: right; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--felt-line); }
+.balance thead th { font-size: var(--step--1); font-weight: 500; color: var(--ivory-dim); }
+.balance th[scope='row'], .balance thead th:first-child { text-align: left; }
+.balance tbody th { font-weight: 650; }
+.balance td[data-role='net'] { font-weight: 750; font-size: var(--step-1); }
+.pos { color: var(--brass); }
+.neg { color: #f19aa8; }
+
+.game-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.game-item {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+  padding: 0.75rem 0; border-bottom: 1px solid var(--felt-line);
+}
+.game-title { font-weight: 650; }
+.game-item.is-anulada .game-title { color: var(--ivory-dim); text-decoration: line-through; }
+
+.settle-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space); align-items: start; }
+.transfers { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+.transfers li {
+  font-size: var(--step-2); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em;
+  padding: 0.9rem 1rem; border-radius: 12px; background: var(--felt);
+}
+.net-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.net-list li {
+  display: flex; justify-content: space-between; padding: 0.6rem 0;
+  border-bottom: 1px solid var(--felt-line); font-variant-numeric: tabular-nums; font-weight: 600;
+}
+
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.history-item {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  min-height: 64px; padding: 0.8rem 1.2rem;
+  border-radius: var(--radius); border: 2px solid var(--felt-line);
+  background: var(--felt-deep); color: var(--ivory); font: inherit; cursor: pointer; text-align: left;
+}
+.history-item:hover { border-color: var(--brass); }
+.history-date { font-weight: 700; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .settle-grid { grid-template-columns: 1fr; }
+  .balance th, .balance td { padding-inline: 0.25rem; }
+  .transfers li { font-size: var(--step-1); }
+}

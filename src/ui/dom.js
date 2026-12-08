@@ -18,3 +18,9 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 export const playerName = (state, id) => state.players.find((p) => p.id === id)?.name ?? '¿?';
+
+// Redirige después de pintar, salvo que entretanto se haya navegado a otra ruta.
+export function redirect(go, target) {
+  const from = location.hash;
+  queueMicrotask(() => { if (location.hash === from) go(target); });
+}

@@ -1,4 +1,4 @@
-import { h, playerName } from './dom.js';
+import { h, playerName, redirect } from './dom.js';
 import {
   getOpenNight, currentGame, drawInGame, undoLastBall, awardLine, awardBingo, pauseNight,
 } from '../model.js';
@@ -96,7 +96,7 @@ function claimPanel(store, go, game, prizes) {
 export function render(root, store, go) {
   const night = getOpenNight(store.get());
   const game = currentGame(night);
-  if (!game) { stopAuto(); claim = null; queueMicrotask(() => go(night ? '#/preparar' : '#/')); return; }
+  if (!game) { stopAuto(); claim = null; redirect(go, night ? '#/preparar' : '#/'); return; }
 
   const prizes = gamePrizes(game);
   const drawn = game.drawn;
