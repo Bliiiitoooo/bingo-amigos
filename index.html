@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bingo entre amigos</title>
+  <meta name="description" content="Bombo de bingo y cuentas de la noche para jugar entre amigos">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#0e4d3a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bingo">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app"></main>
+  <div class="toasts">
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <p id="error" role="alert" hidden></p>
+  </div>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

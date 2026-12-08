@@ -1,0 +1,12 @@
+{
+  "name": "bingo-amigos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bombo de bingo y monedero virtual para jugar entre amigos",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.js\"",
+    "serve": "node scripts/serve.js"
+  }
+}
