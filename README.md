@@ -49,8 +49,10 @@ instalarla y para que funcione sin conexión.
 - **Android (Chrome):** menú ⋮ → *Instalar aplicación*.
 - **iPhone (Safari):** botón *Compartir* → *Añadir a pantalla de inicio*.
 
-Cuando publiques una versión nueva, cambia `CACHE` en `sw.js` (por ejemplo a
-`bingo-v2`) para que los dispositivos descarguen los archivos nuevos. Si añades
+La app pide siempre primero la versión de internet y solo usa la copia guardada
+si no hay conexión, así que una versión nueva se ve en cuanto se abre con
+conexión. Aun así, cambia `CACHE` en `sw.js` en cada versión (por ejemplo a
+`bingo-v4`) para renovar la copia sin conexión. Si añades
 un archivo a la app, añádelo también a `FILES` en `sw.js` (una prueba lo
 comprueba).
 

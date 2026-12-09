@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que funcione sin conexión.
 // Cambia CACHE cada vez que publiques una versión nueva.
-const CACHE = 'bingo-v2';
+const CACHE = 'bingo-v3';
 const FILES = [
   './',
   'index.html',
@@ -34,7 +34,10 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' pide cada archivo al servidor, sin pasar por la caché HTTP del
+  // navegador: si no, una versión nueva podría guardar copias de la anterior.
+  const requests = FILES.map((f) => new Request(f, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(requests)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -45,9 +48,22 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Primero la red (así una versión nueva se ve en cuanto se abre la app con
+// conexión) y, si no hay conexión, la copia guardada.
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((hit) => hit ?? fetch(event.request)),
-  );
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    try {
+      const fresh = await fetch(request, { cache: 'no-cache' });
+      if (fresh.ok) {
+        const cache = await caches.open(CACHE);
+        await cache.put(request, fresh.clone());
+      }
+      return fresh;
+    } catch {
+      const saved = await caches.match(request, { ignoreSearch: true });
+      return saved ?? Response.error();
+    }
+  })());
 });
